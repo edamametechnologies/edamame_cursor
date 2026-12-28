@@ -1,6 +1,6 @@
 ---
 name: healthcheck
-description: Run the EDAMAME Security health check to verify pairing, endpoint reachability, divergence engine, and behavioral model status.
+description: Run the EDAMAME Security health check to verify pairing, endpoint reachability and the divergence engine.
 ---
 
 # Health Check
@@ -20,6 +20,5 @@ bash setup/healthcheck.sh --strict --json
    - `credential_present`: MCP authentication credential is stored
    - `mcp_reachable`: EDAMAME MCP endpoint responds
    - `engine_running`: divergence engine is active
-   - `model_present`: behavioral model has been pushed
 
 3. If any check fails, run `edamame_cursor_control_center` from Cursor to diagnose and repair pairing.

@@ -177,7 +177,7 @@ Use `host_kind = edamame_app`.
 2. Enable its local MCP server on port `3000`.
 3. **Primary flow**: Click "Request pairing from app" in the control center, approve in the EDAMAME Security app. The credential is stored automatically.
 4. **Fallback**: Generate a PSK from the app's MCP controls, paste it into `edamame_cursor_control_center` and save pairing.
-5. Refresh status until the MCP endpoint, divergence engine, and behavioral model checks go healthy.
+5. Refresh status until the MCP endpoint and divergence engine checks go healthy.
 
 ### Linux
 
@@ -187,7 +187,7 @@ Preferred path from the MCP App:
 
 1. Run `edamame_cursor_control_center`.
 2. Use `Generate, start, and pair automatically`.
-3. Refresh status until the MCP endpoint, divergence engine, and behavioral model checks go healthy.
+3. Refresh status until the MCP endpoint and divergence engine checks go healthy.
 
 Manual fallback:
 
@@ -204,7 +204,7 @@ edamame_posture mcp-start 3000 "<PSK>"
 ```
 
 3. Paste that PSK into `edamame_cursor_control_center` and save pairing.
-4. Refresh status until the MCP endpoint, divergence engine, and behavioral model checks go healthy.
+4. Refresh status until the MCP endpoint and divergence engine checks go healthy.
 
 ### macOS posture automation for live tests
 
@@ -291,5 +291,4 @@ This validates:
 - credential file presence,
 - Linux `edamame_posture` service readiness when the Debian `systemd` path is applicable,
 - EDAMAME MCP reachability,
-- divergence-engine running state,
-- behavioral-model presence.
+- divergence-engine running state.

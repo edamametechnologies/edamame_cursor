@@ -24,9 +24,11 @@ function settledError(toolName, result) {
 export async function readPostureSnapshot(config, options = {}) {
   const client = await makeEdamameClient(config);
   const historyLimit = options.historyLimit || config.verdictHistoryLimit || 10;
+  // The behavioral model is not read: since EDAMAME 2.4.0 it is served on the
+  // operator plane only (the EDAMAME app shows the model's status). A core
+  // that still serves it is simply not asked.
   const toolNames = [
     "get_divergence_engine_status",
-    "get_behavioral_model",
     "get_divergence_verdict",
     "get_divergence_history",
     "get_score",
@@ -38,15 +40,14 @@ export async function readPostureSnapshot(config, options = {}) {
   const results = await Promise.allSettled([
     client.invoke(toolNames[0], {}),
     client.invoke(toolNames[1], {}),
-    client.invoke(toolNames[2], {}),
-    client.invoke(toolNames[3], { limit: historyLimit }),
+    client.invoke(toolNames[2], { limit: historyLimit }),
+    client.invoke(toolNames[3], {}),
     client.invoke(toolNames[4], {}),
     client.invoke(toolNames[5], {}),
     client.invoke(toolNames[6], {}),
-    client.invoke(toolNames[7], {}),
   ]);
 
-  const [engineStatus, behavioralModel, verdict, history, score, todos, anomalous, blacklisted] =
+  const [engineStatus, verdict, history, score, todos, anomalous, blacklisted] =
     results.map(settledValue);
   const toolErrors = results
     .map((result, index) => settledError(toolNames[index], result))
@@ -54,7 +55,6 @@ export async function readPostureSnapshot(config, options = {}) {
 
   return {
     engineStatus,
-    behavioralModel,
     verdict,
     verdictLabel: summarizeVerdict(verdict),
     history: Array.isArray(history) ? history : [],

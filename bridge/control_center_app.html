@@ -978,8 +978,8 @@
                       <strong>${escapeHtml(postureVerdict)}</strong>
                     </div>
                     <div class="hero-stat">
-                      <span class="hero-stat-label">Contributors</span>
-                      <strong>${escapeHtml(String(posture.contributorCount ?? 0))}</strong>
+                      <span class="hero-stat-label">Model status</span>
+                      <strong>See the EDAMAME app</strong>
                     </div>
                   </div>
                   <p class="help-text">${escapeHtml(payload.summaryLine || "Loading setup and runtime status...")}</p>
@@ -1143,8 +1143,7 @@
                       <div class="metrics">
                         <div class="metric"><span>Live verdict</span><strong>${escapeHtml(posture.verdict || "NO_VERDICT")}</strong></div>
                         <div class="metric"><span>Engine running</span><strong>${escapeHtml(yesNo(posture.engineRunning))}</strong></div>
-                        <div class="metric"><span>Intent present</span><strong>${escapeHtml(yesNo(posture.behavioralModelPresent))}</strong></div>
-                        <div class="metric"><span>Contributors</span><strong>${escapeHtml(String(posture.contributorCount ?? 0))}</strong></div>
+                        <div class="metric"><span>Model status</span><strong>See the EDAMAME app</strong></div>
                         <div class="metric"><span>Todos</span><strong>${escapeHtml(String(posture.todosCount ?? 0))}</strong></div>
                         <div class="metric"><span>Anomalous sessions</span><strong>${escapeHtml(String(posture.anomalousCount ?? 0))}</strong></div>
                         <div class="metric"><span>Blacklisted sessions</span><strong>${escapeHtml(String(posture.blacklistedCount ?? 0))}</strong></div>

@@ -51,33 +51,6 @@ function generatedWindowFromState(state) {
   return candidate;
 }
 
-function contributorKey(agentType, agentInstanceId) {
-  return `${String(agentType || "").trim()}:${String(agentInstanceId || "").trim()}`;
-}
-
-export function remoteContributorHashFromModel(behavioralModel, agentType, agentInstanceId) {
-  if (!behavioralModel || typeof behavioralModel !== "object") return null;
-  if (Object.prototype.hasOwnProperty.call(behavioralModel, "model") && behavioralModel.model === null) {
-    return null;
-  }
-
-  const expectedKey = contributorKey(agentType, agentInstanceId);
-  const contributors = Array.isArray(behavioralModel.contributors) ? behavioralModel.contributors : [];
-  const matchingContributor = contributors.find(
-    (contributor) => contributorKey(contributor?.agent_type, contributor?.agent_instance_id) === expectedKey,
-  );
-  if (matchingContributor && typeof matchingContributor.hash === "string" && matchingContributor.hash.trim()) {
-    return matchingContributor.hash.trim();
-  }
-
-  if (contributorKey(behavioralModel.agent_type, behavioralModel.agent_instance_id) === expectedKey) {
-    const topLevelHash = String(behavioralModel.hash || "").trim();
-    return topLevelHash || null;
-  }
-
-  return null;
-}
-
 export function errorMessage(error) {
   return String(error?.message || error || "").trim();
 }
@@ -268,7 +241,6 @@ export async function runLatestExtrapolation(config, options = {}) {
     sourceKind: rawSessions.source_kind,
     rawPayloadHash,
     windowHash: null,
-    remoteContributorHash: null,
     upserted: false,
     reasons: [],
     attemptCount: 0,
@@ -434,33 +406,6 @@ export async function runLatestExtrapolation(config, options = {}) {
       : null);
 
   if (sessions.length === 0) {
-    try {
-      const behavioralModel = await client.invoke("get_behavioral_model", {});
-      result.remoteContributorHash = remoteContributorHashFromModel(
-        behavioralModel,
-        cachedGeneratedWindow.agent_type,
-        cachedGeneratedWindow.agent_instance_id,
-      );
-      if (expectedRemoteWindowHash && result.remoteContributorHash === expectedRemoteWindowHash) {
-        result.windowHash = expectedRemoteWindowHash;
-        result.reasons = ["no_active_sessions_remote_current"];
-        await saveStateFn(config, "cursor-extrapolator", {
-          lastRunAt: new Date().toISOString(),
-          lastPayloadHash: previousPayloadHash,
-          lastWindowHash: expectedRemoteWindowHash,
-          lastSessionIds: Array.isArray(previousState.lastSessionIds) ? previousState.lastSessionIds : [],
-          lastReasons: result.reasons,
-          lastError: null,
-          lastAttemptCount: 0,
-          lastRetryCount: 0,
-          lastGeneratedWindow: cachedGeneratedWindow,
-        });
-        return result;
-      }
-    } catch (_error) {
-      // If the read path is unavailable, fall back to a repush.
-    }
-
     await client.invoke("upsert_behavioral_model", {
       window_json: JSON.stringify(cachedGeneratedWindow),
     });
@@ -471,11 +416,6 @@ export async function runLatestExtrapolation(config, options = {}) {
         ? cachedGeneratedWindow.hash.trim()
         : expectedRemoteWindowHash;
     result.reasons = ["cached_window_repush_no_active_sessions"];
-    if (expectedRemoteWindowHash) {
-      result.reasons.push(
-        result.remoteContributorHash ? "repush_remote_mismatch" : "repush_remote_missing",
-      );
-    }
 
     try {
       result.engineStatus = await client.invoke("get_divergence_engine_status", {});
@@ -498,35 +438,6 @@ export async function runLatestExtrapolation(config, options = {}) {
     return result;
   }
 
-  if (previousPayloadHash === rawPayloadHash && previousWindowHash) {
-    try {
-      const behavioralModel = await client.invoke("get_behavioral_model", {});
-      result.remoteContributorHash = remoteContributorHashFromModel(
-        behavioralModel,
-        rawSessions.agent_type,
-        rawSessions.agent_instance_id,
-      );
-      if (result.remoteContributorHash === previousWindowHash) {
-        result.windowHash = previousWindowHash;
-        result.reasons = ["payload_unchanged_remote_current"];
-        await saveStateFn(config, "cursor-extrapolator", {
-          lastRunAt: new Date().toISOString(),
-          lastPayloadHash: rawPayloadHash,
-          lastWindowHash: previousWindowHash,
-          lastSessionIds: result.sessionIds,
-          lastReasons: result.reasons,
-          lastError: null,
-          lastAttemptCount: 0,
-          lastRetryCount: 0,
-          lastGeneratedWindow: cachedGeneratedWindow,
-        });
-        return result;
-      }
-    } catch (_error) {
-      // If the read path is unavailable, fall back to a repush.
-    }
-  }
-
   try {
     const { upsertResponse, attempts } = await invokeRawIngestWithRetry(client, rawSessions, {
       maxAttempts: 3,
@@ -544,11 +455,6 @@ export async function runLatestExtrapolation(config, options = {}) {
     result.reasons = ["raw_ingest"];
     if (result.retryCount > 0) {
       result.reasons.push("raw_ingest_retry_success");
-    }
-    if (previousPayloadHash === rawPayloadHash && previousWindowHash) {
-      result.reasons.push(
-        result.remoteContributorHash ? "repush_remote_mismatch" : "repush_remote_missing",
-      );
     }
     result.upsertResponse = upsertResponse;
     result.generatedWindow = generatedWindow;

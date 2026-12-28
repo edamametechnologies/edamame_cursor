@@ -236,22 +236,6 @@ async function readStoredPsk(filePath) {
   }
 }
 
-function hasBehavioralModel(behavioralModel) {
-  return (
-    !!behavioralModel &&
-    !(
-      Object.prototype.hasOwnProperty.call(behavioralModel, "model") &&
-      behavioralModel.model === null
-    )
-  );
-}
-
-function contributorCount(behavioralModel) {
-  if (!hasBehavioralModel(behavioralModel)) return 0;
-  if (Array.isArray(behavioralModel?.contributors)) return behavioralModel.contributors.length;
-  return 1;
-}
-
 function extractScoreValue(score) {
   if (typeof score === "number" && Number.isFinite(score)) return score;
   if (!score || typeof score !== "object") return null;
@@ -297,21 +281,10 @@ function compactPosture(snapshot) {
     todosCount: Array.isArray(snapshot.todos) ? snapshot.todos.length : 0,
     anomalousCount: Array.isArray(snapshot.anomalousSessions) ? snapshot.anomalousSessions.length : 0,
     blacklistedCount: Array.isArray(snapshot.blacklistedSessions) ? snapshot.blacklistedSessions.length : 0,
-    behavioralModelPresent: hasBehavioralModel(snapshot.behavioralModel),
-    contributorCount: contributorCount(snapshot.behavioralModel),
   };
 }
 
 function compactHealthDetail(name, detail) {
-  if (name === "behavioral.model") {
-    return {
-      present: hasBehavioralModel(detail),
-      contributorCount: contributorCount(detail),
-      hash:
-        typeof detail?.hash === "string" && detail.hash.trim() ? detail.hash.trim() : null,
-    };
-  }
-
   if (name === "divergence.engine") {
     return {
       running: detail?.running === true,

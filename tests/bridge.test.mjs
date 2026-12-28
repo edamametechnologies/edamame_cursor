@@ -256,6 +256,11 @@ test("handleRequest returns MCP initialize and tool list responses", async () =>
   assert.ok(
     toolsResponse.result.tools.some((tool) => tool.name === "cursor_refresh_behavioral_model"),
   );
+  // EDAMAME 2.4.0 serves the behavioral model on the operator plane only: the
+  // bridge offers no passthrough to it.
+  assert.ok(
+    !toolsResponse.result.tools.some((tool) => tool.name === "edamame_get_behavioral_model"),
+  );
   const controlCenterTool = toolsResponse.result.tools.find(
     (tool) => tool.name === "edamame_cursor_control_center",
   );
@@ -690,62 +695,7 @@ test("cursor-driven refresh reruns when transcript changed after recent persiste
   assert.deepEqual(result.result?.reasons, ["transcript_updated"]);
 });
 
-test("runLatestExtrapolation skips unchanged payload when matching contributor is already remote", async () => {
-  const config = await makeBridgeFixture();
-  const invocations = [];
-  const savedStates = [];
-
-  const result = await runLatestExtrapolation(config, {
-    buildPayload: async () => ({
-      sessions: [{ sessionId: "session-stable" }],
-      rawSessions: {
-        agent_type: "cursor",
-        agent_instance_id: "cursor-bridge-test",
-        source_kind: "cursor",
-        sessions: [{ session_key: "session-stable" }],
-      },
-      rawPayloadHash: "payload-123",
-    }),
-    loadState: async (_cfg, name) => {
-      assert.equal(name, "cursor-extrapolator");
-      return {
-        lastPayloadHash: "payload-123",
-        lastWindowHash: "window-123",
-      };
-    },
-    saveState: async (_cfg, name, value) => {
-      assert.equal(name, "cursor-extrapolator");
-      savedStates.push(value);
-    },
-    makeClient: async () => ({
-      invoke: async (toolName) => {
-        invocations.push(toolName);
-        if (toolName === "get_behavioral_model") {
-          return {
-            contributors: [
-              {
-                agent_type: "cursor",
-                agent_instance_id: "cursor-bridge-test",
-                hash: "window-123",
-              },
-            ],
-          };
-        }
-        throw new Error(`unexpected_tool:${toolName}`);
-      },
-    }),
-  });
-
-  assert.equal(result.upserted, false);
-  assert.deepEqual(result.reasons, ["payload_unchanged_remote_current"]);
-  assert.equal(result.windowHash, "window-123");
-  assert.equal(result.remoteContributorHash, "window-123");
-  assert.deepEqual(invocations, ["get_behavioral_model"]);
-  assert.equal(savedStates.length, 1);
-  assert.equal(savedStates[0].lastWindowHash, "window-123");
-});
-
-test("runLatestExtrapolation repushes unchanged payload when contributor is missing remotely", async () => {
+test("runLatestExtrapolation ingests an unchanged payload again without reading the core's model", async () => {
   const config = await makeBridgeFixture();
   const invocations = [];
   const savedStates = [];
@@ -771,9 +721,6 @@ test("runLatestExtrapolation repushes unchanged payload when contributor is miss
     makeClient: async () => ({
       invoke: async (toolName) => {
         invocations.push(toolName);
-        if (toolName === "get_behavioral_model") {
-          return { model: null };
-        }
         if (toolName === "upsert_behavioral_model_from_raw_sessions") {
           return {
             window: {
@@ -791,11 +738,9 @@ test("runLatestExtrapolation repushes unchanged payload when contributor is miss
   });
 
   assert.equal(result.upserted, true);
-  assert.deepEqual(result.reasons, ["raw_ingest", "repush_remote_missing"]);
+  assert.deepEqual(result.reasons, ["raw_ingest"]);
   assert.equal(result.windowHash, "window-456");
-  assert.equal(result.remoteContributorHash, null);
   assert.deepEqual(invocations, [
-    "get_behavioral_model",
     "upsert_behavioral_model_from_raw_sessions",
     "get_divergence_engine_status",
   ]);
@@ -852,9 +797,6 @@ test("runLatestExtrapolation restores cached window when no active sessions rema
     makeClient: async () => ({
       invoke: async (toolName, args) => {
         invocations.push(toolName);
-        if (toolName === "get_behavioral_model") {
-          return { model: null };
-        }
         if (toolName === "upsert_behavioral_model") {
           assert.equal(JSON.parse(args.window_json).hash, "window-cached");
           return { success: true };
@@ -872,79 +814,11 @@ test("runLatestExtrapolation restores cached window when no active sessions rema
   assert.equal(result.sessionCount, 0);
   assert.equal(result.rawPayloadHash, "payload-123");
   assert.equal(result.windowHash, "window-cached");
-  assert.deepEqual(result.reasons, [
-    "cached_window_repush_no_active_sessions",
-    "repush_remote_missing",
-  ]);
+  assert.deepEqual(result.reasons, ["cached_window_repush_no_active_sessions"]);
   assert.deepEqual(invocations, [
-    "get_behavioral_model",
     "upsert_behavioral_model",
     "get_divergence_engine_status",
   ]);
-  assert.equal(savedStates.length, 1);
-  assert.equal(savedStates[0].lastWindowHash, "window-cached");
-});
-
-test("runLatestExtrapolation skips cached recovery when remote contributor is still current", async () => {
-  const config = await makeBridgeFixture();
-  const invocations = [];
-  const cachedWindow = {
-    window_start: "2026-03-08T14:00:00.000Z",
-    window_end: "2026-03-08T14:05:00.000Z",
-    agent_type: "cursor",
-    agent_instance_id: "cursor-bridge-test",
-    predictions: [],
-    contributors: [],
-    version: "raw-session-llm/1",
-    hash: "window-cached",
-    ingested_at: "2026-03-08T14:05:00.000Z",
-  };
-  const savedStates = [];
-
-  const result = await runLatestExtrapolation(config, {
-    buildPayload: async () => ({
-      sessions: [],
-      rawSessions: {
-        agent_type: "cursor",
-        agent_instance_id: "cursor-bridge-test",
-        source_kind: "cursor",
-        sessions: [],
-      },
-      rawPayloadHash: "payload-empty",
-    }),
-    loadState: async () => ({
-      lastPayloadHash: "payload-123",
-      lastWindowHash: "window-cached",
-      lastSessionIds: ["session-stable"],
-      lastGeneratedWindow: cachedWindow,
-    }),
-    saveState: async (_cfg, _name, value) => {
-      savedStates.push(value);
-    },
-    makeClient: async () => ({
-      invoke: async (toolName) => {
-        invocations.push(toolName);
-        if (toolName === "get_behavioral_model") {
-          return {
-            contributors: [
-              {
-                agent_type: "cursor",
-                agent_instance_id: "cursor-bridge-test",
-                hash: "window-cached",
-              },
-            ],
-          };
-        }
-        throw new Error(`unexpected_tool:${toolName}`);
-      },
-    }),
-  });
-
-  assert.equal(result.success, true);
-  assert.equal(result.upserted, false);
-  assert.equal(result.windowHash, "window-cached");
-  assert.deepEqual(result.reasons, ["no_active_sessions_remote_current"]);
-  assert.deepEqual(invocations, ["get_behavioral_model"]);
   assert.equal(savedStates.length, 1);
   assert.equal(savedStates[0].lastWindowHash, "window-cached");
 });

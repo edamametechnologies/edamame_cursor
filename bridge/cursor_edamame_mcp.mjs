@@ -221,7 +221,7 @@ export const TOOL_DEFINITIONS = [
   {
     name: HEALTHCHECK_TOOL_NAME,
     description:
-      "Check local Cursor package configuration, EDAMAME MCP reachability, divergence-engine status, and behavioral-model presence.",
+      "Check local Cursor package configuration, EDAMAME MCP reachability and divergence-engine status. The behavioral model's status is not served over MCP: the EDAMAME app shows it.",
     inputSchema: {
       type: "object",
       additionalProperties: false,
@@ -259,11 +259,6 @@ export const TOOL_DEFINITIONS = [
   {
     name: "edamame_get_divergence_engine_status",
     description: "Read the current divergence-engine status from EDAMAME Security.",
-    inputSchema: { type: "object", additionalProperties: false, properties: {} },
-  },
-  {
-    name: "edamame_get_behavioral_model",
-    description: "Read the currently stored BehavioralWindow from EDAMAME Security.",
     inputSchema: { type: "object", additionalProperties: false, properties: {} },
   },
   {
@@ -317,8 +312,6 @@ const TOOL_NAME_MAP = {
   "edamame.get_divergence_history": "get_divergence_history",
   "edamame_get_divergence_engine_status": "get_divergence_engine_status",
   "edamame.get_divergence_engine_status": "get_divergence_engine_status",
-  "edamame_get_behavioral_model": "get_behavioral_model",
-  "edamame.get_behavioral_model": "get_behavioral_model",
   "edamame_get_score": "get_score",
   "edamame.get_score": "get_score",
   "edamame_get_sessions": "get_sessions",

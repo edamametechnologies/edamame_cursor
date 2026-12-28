@@ -1,6 +1,6 @@
 # EDAMAME for Cursor
 
-> **ARCHIVED (EDAMAME 1.7.0):** Level-2 agent plugin distribution is retired. Host-side transcript observation is the default monitoring path; prevention is via **nono** / **srt** governance harnesses. The remaining release gate is [edamame_posture fleet monitoring](https://github.com/edamametechnologies/edamame_posture_cli/blob/main/.github/workflows/agent_monitoring_e2e.yml).
+> **RETIRED.** Version 2.4.0 is the last version of this plugin, and this repository is read-only. You do not need the plugin: EDAMAME reads Cursor's activity directly on the computer where Cursor runs, with nothing to install in Cursor. You can uninstall it, or update to 2.4.0 if you keep it: earlier versions report a health warning with EDAMAME 2.4.0. To restrict what an agent can do, use a sandbox such as **nono** or **srt**.
 
 **Runtime behavioral monitoring for Cursor on developer workstations.**
 

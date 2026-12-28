@@ -98,13 +98,6 @@ export async function runHealthcheck(config, options = {}) {
 
   try {
     const snapshot = await readPostureSnapshot(config, options);
-    const behavioralModel = snapshot.behavioralModel;
-    const hasBehavioralModel =
-      !!behavioralModel &&
-      !(
-        Object.prototype.hasOwnProperty.call(behavioralModel, "model") &&
-        behavioralModel.model === null
-      );
     result.snapshot = snapshot;
     const primaryFailure =
       snapshot.succeededToolCount === 0 && snapshot.firstToolError
@@ -134,11 +127,6 @@ export async function runHealthcheck(config, options = {}) {
       "divergence.engine",
       snapshot.engineStatus?.running === true,
       snapshot.engineStatus,
-    );
-    addCheck(
-      "behavioral.model",
-      hasBehavioralModel,
-      behavioralModel,
     );
   } catch (error) {
     const failure = classifyExtrapolationFailure(error);
